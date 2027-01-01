@@ -47,7 +47,7 @@ function butterfly(p,x,y,size,now){
   g.restore();
 }
 
-let namePts=[],nameText,nameEnd,started=false;
+let namePts=[],nameText,nameEnd,started=false,startAt=0;
 function buildName(){
   const lines=['Shanika','Lembayung','Medal Wangi'];
   const c=document.createElement('canvas');c.width=W;c.height=H;
@@ -55,10 +55,17 @@ function buildName(){
   let f=Math.min(H*.068,W*.15,76);
   const font=()=>`700 ${f}px Georgia,"Times New Roman",serif`;
   x.font=font();f*=Math.min(1,W*.9/Math.max(...lines.map(l=>x.measureText(l).width)));
-  x.font=font();x.textAlign='center';x.fillStyle='#fff';
+  x.font=font();x.textAlign='center';x.fillStyle='#fff';x.lineJoin='round';
   const top=H-50-f*2.4;
   lines.forEach((l,i)=>x.fillText(l,W/2,top+i*f*1.1));
-  nameText=c;
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const y=o.getContext('2d');y.font=x.font;y.textAlign='center';y.lineJoin='round';
+  for(const[color,width]of[['#000',.2]]){
+    y.strokeStyle=color;y.lineWidth=f*width;
+    lines.forEach((l,i)=>y.strokeText(l,W/2,top+i*f*1.1));
+  }
+  y.fillStyle='#fff3dc';lines.forEach((l,i)=>y.fillText(l,W/2,top+i*f*1.1));
+  nameText=o;
   nameEnd=[Math.min(W-22,W/2+x.measureText(lines[2]).width/2+14),top+f*1.5];
   const px=x.getImageData(0,0,W,H).data,step=Math.max(3,f/13);
   namePts=[];
@@ -76,7 +83,6 @@ function drawName(now,t){
   const bg=g.createLinearGradient(0,H*.62,0,H);
   bg.addColorStop(0,'rgba(11,8,7,0)');bg.addColorStop(1,'rgba(11,8,7,.88)');
   g.globalAlpha=fade;g.fillStyle=bg;g.fillRect(0,H*.62,W,H*.38);
-  g.globalAlpha=.4*(first?smooth((x-13)/3):1);g.drawImage(nameText,0,0,W,H);
   const R=Math.min(W,H)/37,beat=1+.04*Math.sin(now/260);
   for(const p of namePts){
     const h=smooth((x-1-p.delay)/3),w=smooth((x-9-p.delay)/3.5);
@@ -88,6 +94,65 @@ function drawName(now,t){
     g.globalAlpha=first?smooth((x-p.delay)/1.5):1;
     butterfly(p,ax+(p.x-ax)*w,ay+(p.y-ay)*w+Math.sin(now/380+p.seed)*.8,p.size*(1+(1-w)*.8),now);
   }
+  g.globalAlpha=.85*(first?smooth((x-13)/2):1);g.drawImage(nameText,0,0,W,H);
+}
+
+const POEM=['Shanika, di senyummu pagi singgah,','lembayung pun belajar cara merekah.','Medal harummu, wangi yang tak pergi,','tinggal pelan-pelan di dalam hati.'];
+const STARTS=[9,79],SLOT=7;
+let poem=[];
+function buildPoem(){
+  const f=Math.max(20,Math.min(W*.085,H*.048,40));
+  poem=POEM.map(line=>{
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    x.font=`italic 700 ${f}px Georgia,"Times New Roman",serif`;x.textAlign='center';x.textBaseline='middle';
+    const rows=[''];
+    for(const word of line.split(' ')){
+      const test=(rows[rows.length-1]+' '+word).trim();
+      if(x.measureText(test).width>W*.86&&rows[rows.length-1])rows.push(word);else rows[rows.length-1]=test;
+    }
+    x.lineJoin='round';x.strokeStyle='#000';x.lineWidth=f*.24;x.fillStyle='#fff3dc';
+    rows.forEach((r,i)=>{const y=H*.42+(i-(rows.length-1)/2)*f*1.4;x.strokeText(r,W/2,y);x.fillText(r,W/2,y)});
+    const px=x.getImageData(0,0,W,H).data,pts=[];
+    for(let y=0;y<H;y+=4)for(let u=0;u<W;u+=4)if(px[(y*W+u)*4+3]>200)pts.push([u,y]);
+    return{c,h:rows.length*f*1.4,pts:Array.from({length:70},()=>pts[(Math.random()*pts.length)|0])};
+  });
+}
+function drawPoem(now,t){
+  let sky=0,start;
+  for(const a of STARTS){
+    const v=clamp((t-a+2)/2)*clamp((a+SLOT*4+2-t)/2);
+    if(v>sky){sky=v;start=a}
+  }
+  if(!sky)return;
+  g.globalCompositeOperation='source-over';
+  const bg=g.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#160d2e');bg.addColorStop(.55,'#5b2a6e');bg.addColorStop(.8,'#b4527f');bg.addColorStop(1,'#f0996b');
+  g.globalAlpha=sky;g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff';
+  for(let i=0;i<60;i++){
+    g.globalAlpha=sky*(.25+.5*Math.sin(now/600+i)**2);
+    g.fillRect((i*137.5)%W,(i*89.3)%(H*.6),2,2);
+  }
+  const x=Math.max(0,Math.min(t-start,SLOT*4-.001)),n=(x/SLOT)|0,u=x-n*SLOT,line=poem[n];
+  const text=smooth((u-.9)/1.1),out=smooth((u-6.4)/.6);
+  if(text>0){ // teks terbuka dari kiri ke kanan
+    g.save();g.beginPath();g.rect(0,0,W*text,H);g.clip();
+    g.globalAlpha=sky*(1-out);g.drawImage(line.c,0,0,W,H);g.restore();
+  }
+  const open=smooth((u-.7)/1.2);
+  for(let i=0;i<70;i++){
+    const a=i*.45+now/650,r=(14+i*1.7)*Math.min(1,W/420);
+    let px=W/2+Math.cos(a)*r,py=H*.42+Math.sin(a)*r*.75; // pusaran
+    const ox=W/2+Math.cos(i*.9+now/1500)*W*.45;
+    const oy=H*.42+(i%2?1:-1)*(line.h/2+24+(i%9)*9)+Math.sin(now/500+i)*8;
+    px+=(ox-px)*open;py+=(oy-py)*open;
+    const to=line.pts[i];px+=(to[0]-px)*out;py+=(to[1]-py)*out; // huruf jadi kupu-kupu
+    if(u<.7&&n>0){const from=poem[n-1].pts[i],q=smooth(u/.7);px=from[0]+(px-from[0])*q;py=from[1]+(py-from[1])*q}
+    g.globalAlpha=sky*(i%2&&open>.5?.55:1);
+    butterfly({seed:i,hue:i%6},px,py,13+(i%5)*2,now);
+  }
+  g.globalAlpha=1;
 }
 
 function resize(){
@@ -99,6 +164,7 @@ function resize(){
   cx=W/2;cy=H/2;
   zoomMax=Math.max(1.6,Math.min(4,W*.88/(EYE.span*iw*base)));
   buildName();
+  buildPoem();
 }
 
 function build(){
@@ -123,6 +189,7 @@ const REFF=[48,110,142],LEN=23;
 const reffAt=t=>REFF.find(r=>t>=r&&t<r+LEN);
 function targets(t){
   if(t<6)return[1-t/6,0];
+  if(t>=37&&t<48)return[0,smooth((t-39)/2.5)-smooth((t-44)/2.5)];
   if(t>=168)return[0,0];
   const r=reffAt(t);
   if(r!==undefined){const x=t-r;return[x<17?Math.min(1,x/3):1-(x-17)/6,0]}
@@ -153,7 +220,7 @@ x.fillStyle=r;x.fillRect(0,0,32,32)}
 
 function draw(now){
   const dt=Math.min(.05,(now-last)/1000||0);last=now;
-  const t=ended?au.duration:au.currentTime;
+  const t=ended?au.duration:au.currentTime>0?au.currentTime:Math.max(0,(now-startAt)/1000-2);
   if(!started){
     g.globalCompositeOperation='source-over';g.globalAlpha=1;
     g.fillStyle='#0b0807';g.fillRect(0,0,W,H);
@@ -203,6 +270,7 @@ function draw(now){
       g.globalCompositeOperation='source-over';g.globalAlpha=a;butterfly({seed:ex,hue:3},x,y,r*1.3,now);
     }
   }
+  drawPoem(now,t);
   if(t<6)guide(...wander(now),46*(1-t/9),now,wander);
   drawName(now,t);
   if(t>=170){ // satu kupu-kupu hinggap di dekat nama
@@ -215,6 +283,7 @@ function draw(now){
 
 function play(){
   hint.style.opacity=0;
+  if(!started)startAt=performance.now();
   started=true;
   if(ended){ended=false;au.currentTime=0}
   if(au.paused){const pr=au.play();if(pr)pr.catch(()=>{})}
