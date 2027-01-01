@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#03060b">
+  <meta name="description" content="DigitFace — cinematic particle portrait experience.">
+  <title>DigitFace — Reassembly Sequence</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --cyan: #9be8ff;
+      --ice: #d9f6ff;
+      --muted: rgba(202, 225, 238, .62);
+      --line: rgba(170, 221, 245, .17);
+      --panel: rgba(5, 12, 22, .64);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #03060b; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #eaf8ff; }
+    #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+    .vignette, .scanlines, .grain { position: fixed; inset: 0; pointer-events: none; }
+    .vignette { z-index: 1; background: radial-gradient(ellipse at 50% 40%, transparent 28%, rgba(1,4,9,.27) 72%, rgba(1,3,7,.88) 120%), linear-gradient(180deg, rgba(1,5,12,.45), transparent 28%, transparent 68%, rgba(1,4,9,.66)); }
+    .scanlines { z-index: 2; opacity: .11; background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(173,226,255,.12) 4px, transparent 5px); mix-blend-mode: screen; }
+    .grain { z-index: 2; opacity: .10; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E"); }
+    .topbar { position: fixed; z-index: 5; top: max(22px, env(safe-area-inset-top)); left: clamp(18px, 4vw, 58px); right: clamp(18px, 4vw, 58px); display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; pointer-events: none; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 32px; height: 32px; border: 1px solid rgba(155,232,255,.62); border-radius: 50%; position: relative; box-shadow: 0 0 22px rgba(76,192,235,.18), inset 0 0 12px rgba(76,192,235,.14); }
+    .brand-mark::before, .brand-mark::after { content: ""; position: absolute; background: var(--cyan); left: 50%; top: 50%; transform: translate(-50%,-50%); }
+    .brand-mark::before { width: 15px; height: 1px; }
+    .brand-mark::after { height: 15px; width: 1px; }
+    .brand-name { font-size: 12px; font-weight: 700; letter-spacing: .34em; line-height: 1.2; }
+    .brand-sub { margin-top: 5px; font: 9px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .2em; color: var(--muted); }
+    .top-meta { padding-top: 3px; text-align: right; font: 9px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(200,229,242,.58); letter-spacing: .16em; }
+    .top-meta strong { color: rgba(206,245,255,.9); font-weight: 500; }
+    .sound-card { position: fixed; z-index: 6; top: max(76px, calc(env(safe-area-inset-top) + 62px)); right: clamp(18px, 4vw, 58px); width: 330px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(8,19,31,.84), rgba(3,8,16,.72)); box-shadow: 0 12px 42px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.035); backdrop-filter: blur(12px); }
+    .sound-head { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 8px; font: 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; color: rgba(205,234,247,.72); }
+    .sound-live { display: inline-flex; gap: 6px; align-items: center; color: #a9f4d4; letter-spacing: .12em; }
+    .sound-live i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: #8ff0c4; box-shadow: 0 0 9px #7af0c1; }
+    #yt-player { width: 308px; height: 200px; overflow: hidden; border-radius: 7px; background: #02060b; }
+    #yt-player iframe { width: 100%; height: 100%; border: 0; }
+    .sound-note { margin: 7px 1px 0; font: 9px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .045em; color: rgba(192,220,235,.48); }
+    #enableSound { display: none; position: absolute; left: 18px; right: 18px; top: 48px; width: calc(100% - 36px); padding: 10px 12px; border: 1px solid rgba(155,232,255,.55); border-radius: 7px; color: #e8f9ff; background: rgba(3,13,23,.92); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; cursor: pointer; box-shadow: 0 0 24px rgba(82,188,224,.16); }
+    #enableSound.show { display: block; }
+    .footer { position: fixed; z-index: 5; left: clamp(18px, 4vw, 58px); right: clamp(18px, 4vw, 58px); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; pointer-events: none; }
+    .sequence { width: min(340px, 42vw); }
+    .sequence-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .17em; color: rgba(206,236,248,.72); }
+    #phaseLabel { color: var(--cyan); }
+    .track { height: 2px; width: 100%; background: rgba(177,220,238,.15); overflow: hidden; }
+    .track-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #5bbbd9, #d4f6ff); box-shadow: 0 0 12px rgba(113,218,246,.75); }
+    .sequence-foot { display: flex; justify-content: space-between; margin-top: 8px; color: rgba(191,219,233,.42); font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+    .coords { text-align: right; color: rgba(195,224,239,.42); font: 8px/1.9 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
+    .coords strong { color: rgba(207,241,252,.78); font-weight: 500; }
+    @media (max-width: 650px) {
+      .topbar { top: max(16px, env(safe-area-inset-top)); }
+      .brand-mark { width: 27px; height: 27px; }
+      .brand-name { font-size: 10px; }
+      .brand-sub { font-size: 8px; }
+      .top-meta { font-size: 8px; }
+      .sound-card { top: auto; right: 14px; bottom: max(86px, calc(env(safe-area-inset-bottom) + 78px)); width: 240px; padding: 7px; }
+      #yt-player { width: 218px; height: 200px; }
+      .sound-head { font-size: 8px; margin-bottom: 6px; }
+      .sound-note { display: none; }
+      #enableSound { left: 10px; right: 10px; width: calc(100% - 20px); top: 38px; padding: 8px 5px; font-size: 8px; }
+      .sequence { width: min(240px, 58vw); }
+      .sequence-title { font-size: 8px; }
+      .coords { font-size: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scanlines { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Potret digital wanita yang terbentuk dari partikel pasir dan melakukan zoom menuju mata"></canvas>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+  <div class="grain"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <div class="brand-name">DIGITFACE</div>
+        <div class="brand-sub">VISUAL RECONSTRUCTION SYSTEM</div>
+      </div>
+    </div>
+    <div class="top-meta"><strong>DF // 001</strong><br>PARTICLE INTERFACE<br>INDONESIA · ONLINE</div>
+  </header>
+
+  <aside class="sound-card" aria-label="Pemutar musik YouTube">
+    <div class="sound-head"><span>BACKGROUND AUDIO</span><span class="sound-live"><i></i><span id="audioState">STARTING</span></span></div>
+    <div id="yt-player"></div>
+    <button id="enableSound" type="button">▶ AKTIFKAN MUSIK</button>
+    <div class="sound-note">YOUTUBE PLAYER · SOUNDTRACK LOOP</div>
+  </aside>
+
+  <footer class="footer">
+    <div class="sequence">
+      <div class="sequence-title"><span>REASSEMBLY SEQUENCE</span><span id="phaseLabel">SCATTERED DATA</span></div>
+      <div class="track"><div class="track-fill" id="progress"></div></div>
+      <div class="sequence-foot"><span>PARTICLE FIELD / LIVE</span><span id="progressValue">00%</span></div>
+    </div>
+    <div class="coords"><strong>OPTICAL TARGET: EYES</strong><br>DEPTH VECTOR // ACTIVE<br>RENDER ENGINE: CANVAS 2D</div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const progressBar = document.getElementById('progress');
+      const progressValue = document.getElementById('progressValue');
+      const phaseLabel = document.getElementById('phaseLabel');
+      const image = new Image();
+      image.src = 'assets/digitface-portrait.png';
+
+      let width = 0;
+      let height = 0;
+      let sampleScale = 1;
+      let imageRect = { x: 0, y: 0, width: 0, height: 0 };
+      let eyeTarget = { x: 0, y: 0 };
+      let particles = [];
+      let motes = [];
+      let lastFrame = 0;
+      const cycleDuration = 26000;
+      const rand = (min, max) => min + Math.random() * (max - min);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const ease = (t) => {
+        t = clamp(t, 0, 1);
+        return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+      const easeOut = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (image.complete && image.naturalWidth) buildParticles();
+      }
+
+      function buildParticles() {
+        sampleScale = Math.min(1, 1200 / Math.max(width, 1));
+        const sw = Math.max(1, Math.round(width * sampleScale));
+        const sh = Math.max(1, Math.round(height * sampleScale));
+        const sampler = document.createElement('canvas');
+        sampler.width = sw;
+        sampler.height = sh;
+        const sampleCtx = sampler.getContext('2d', { willReadFrequently: true });
+
+        const fit = Math.max(sw / image.naturalWidth, sh / image.naturalHeight);
+        const drawW = image.naturalWidth * fit;
+        const drawH = image.naturalHeight * fit;
+        const offX = (sw - drawW) / 2;
+        const offY = (sh - drawH) / 2;
+        sampleCtx.fillStyle = '#03060b';
+        sampleCtx.fillRect(0, 0, sw, sh);
+        sampleCtx.drawImage(image, offX, offY, drawW, drawH);
+        imageRect = { x: offX / sampleScale, y: offY / sampleScale, width: drawW / sampleScale, height: drawH / sampleScale };
+
+        // Eye line in the source portrait sits just above one-third of the image height.
+        eyeTarget.x = width * .5;
+        eyeTarget.y = imageRect.y + imageRect.height * .335;
+
+        const pixels = sampleCtx.getImageData(0, 0, sw, sh).data;
+        particles = [];
+        const step = 5.1;
+        for (let y = 1; y < sh - 1; y += step) {
+          for (let x = 1; x < sw - 1; x += step) {
+            const ix = (Math.floor(y) * sw + Math.floor(x)) * 4;
+            const alpha = pixels[ix + 3] / 255;
+            if (alpha < .12) continue;
+            const r = pixels[ix], g = pixels[ix + 1], b = pixels[ix + 2];
+            const lum = (r * .2126 + g * .7152 + b * .0722) / 255;
+            const angle = rand(0, Math.PI * 2);
+            const spread = rand(170, Math.max(width, height) * .78);
+            const tx = x / sampleScale;
+            const ty = y / sampleScale;
+            particles.push({
+              x: tx, y: ty, tx, ty,
+              sx: tx + Math.cos(angle) * spread,
+              sy: ty + Math.sin(angle) * spread,
+              angle,
+              seed: rand(0, 1000),
+              size: rand(.8, 2.35) + lum * .65,
+              r, g, b,
+              alpha: .72 + lum * .28,
+              shard: Math.random() < .095,
+              sparkle: lum > .64 && Math.random() < .055
+            });
+          }
+        }
+        motes = Array.from({ length: Math.min(420, Math.floor(width * height / 2500)) }, () => ({
+          x: rand(0, width), y: rand(0, height), speed: rand(5, 27),
+          size: rand(.35, 1.55), phase: rand(0, Math.PI * 2), alpha: rand(.12, .54)
+        }));
+      }
+
+      function drawMotes(time) {
+        ctx.save();
+        for (const mote of motes) {
+          const y = (mote.y - (time * .001 * mote.speed)) % height;
+          const yy = y < 0 ? y + height : y;
+          const pulse = .55 + .45 * Math.sin(time * .0012 + mote.phase);
+          ctx.globalAlpha = mote.alpha * pulse;
+          ctx.fillStyle = '#9eddf5';
+          ctx.fillRect(mote.x, yy, mote.size, mote.size);
+        }
+        ctx.restore();
+      }
+
+      function drawFrame(now) {
+        if (!width || !height || !particles.length) {
+          requestAnimationFrame(drawFrame);
+          return;
+        }
+        const elapsed = now % cycleDuration;
+        const phase = elapsed / cycleDuration;
+        let formation = 1;
+        let dispersion = 0;
+        let zoom = 1;
+        let label = 'REASSEMBLING';
+
+        if (phase < .30) {
+          const p = phase / .30;
+          formation = easeOut(p);
+          label = 'SAND TO SIGNAL';
+        } else if (phase < .60) {
+          const p = (phase - .30) / .30;
+          zoom = lerp(1, 2.35, ease(p));
+          label = 'EYE TRACK / ZOOM';
+        } else if (phase < .74) {
+          zoom = 2.35;
+          label = 'OPTICAL LOCK';
+        } else if (phase < .95) {
+          dispersion = (phase - .74) / .21;
+          const d = ease(dispersion);
+          zoom = lerp(2.35, 1, d);
+          formation = 1 - d;
+          label = 'PARTICLE RELEASE';
+        } else {
+          formation = 0;
+          zoom = 1;
+          label = 'FIELD RESET';
+        }
+
+        ctx.fillStyle = '#03060b';
+        ctx.fillRect(0, 0, width, height);
+        const glow = ctx.createRadialGradient(width * .5, height * .43, 0, width * .5, height * .43, Math.max(width, height) * .72);
+        glow.addColorStop(0, 'rgba(22,52,76,.25)');
+        glow.addColorStop(1, 'rgba(1,4,9,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
+        drawMotes(now);
+
+        const eyeX = eyeTarget.x;
+        const eyeY = eyeTarget.y;
+        ctx.save();
+        ctx.translate(width * .5, height * .5);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-eyeX, -eyeY);
+
+        // A barely visible photographic underlayer keeps fine facial detail between the grains.
+        ctx.globalAlpha = .025 + formation * .105;
+        ctx.drawImage(image, imageRect.x, imageRect.y, imageRect.width, imageRect.height);
+        ctx.globalAlpha = 1;
+
+        const swirl = now * .00055;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          let x, y, alpha;
+          if (phase < .30) {
+            const pull = formation;
+            const swirlFactor = (1 - pull) * 24;
+            x = lerp(p.sx, p.tx, pull) + Math.cos(swirl + p.seed) * swirlFactor;
+            y = lerp(p.sy, p.ty, pull) + Math.sin(swirl + p.seed * .73) * swirlFactor;
+            alpha = (.08 + .92 * easeOut(phase / .30)) * p.alpha;
+          } else if (phase < .74) {
+            const drift = Math.sin(now * .0008 + p.seed) * .72;
+            x = p.tx + Math.cos(p.seed + swirl) * drift;
+            y = p.ty + Math.sin(p.seed * .8 + swirl) * drift;
+            alpha = p.alpha;
+          } else if (phase < .95) {
+            const d = ease(dispersion);
+            const travel = d * (150 + (p.seed % 290));
+            const turn = p.angle + d * 2.8;
+            x = p.tx + Math.cos(turn) * travel + Math.sin(now * .001 + p.seed) * d * 22;
+            y = p.ty + Math.sin(turn) * travel + Math.cos(now * .0011 + p.seed) * d * 22;
+            alpha = (1 - d) * p.alpha;
+          } else {
+            continue;
+          }
+
+          const sx = (x - eyeX) * zoom + width * .5;
+          const sy = (y - eyeY) * zoom + height * .5;
+          if (sx < -12 || sx > width + 12 || sy < -12 || sy > height + 12 || alpha < .015) continue;
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+          const size = p.size;
+          if (p.shard) {
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 1.7);
+            ctx.lineTo(x + size * 1.05, y + size * .75);
+            ctx.lineTo(x - size * 1.05, y + size * .75);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.fillRect(x - size * .5, y - size * .5, size, size);
+          }
+          if (p.sparkle && formation > .82) {
+            ctx.globalAlpha = alpha * .46;
+            ctx.fillStyle = '#e4f9ff';
+            ctx.fillRect(x - size * 1.15, y - size * 1.15, size * 2.3, size * 2.3);
+          }
+        }
+        ctx.restore();
+        ctx.globalAlpha = 1;
+
+        // Minimal light streaks give the loose grains a sense of directional movement.
+        if (phase < .34 || (phase > .73 && phase < .95)) {
+          const intensity = phase < .34 ? 1 - formation : dispersion;
+          ctx.save();
+          ctx.globalAlpha = .14 * intensity;
+          ctx.strokeStyle = '#8bdcf8';
+          ctx.lineWidth = 1;
+          for (let i = 0; i < 13; i++) {
+            const x = (i * 173 + now * .035) % (width + 180) - 90;
+            const y = (i * 97 + Math.sin(now * .0004 + i) * 48) % height;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 24 + intensity * 42, y - 5 - intensity * 9);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        const pct = Math.round(phase * 100);
+        progressBar.style.width = pct + '%';
+        progressValue.textContent = String(pct).padStart(2, '0') + '%';
+        phaseLabel.textContent = label;
+        lastFrame = now;
+        requestAnimationFrame(drawFrame);
+      }
+
+      image.addEventListener('load', () => {
+        resize();
+        requestAnimationFrame(drawFrame);
+      });
+      image.addEventListener('error', () => {
+        document.getElementById('phaseLabel').textContent = 'IMAGE ASSET NOT FOUND';
+      });
+      window.addEventListener('resize', resize, { passive: true });
+      if (image.complete && image.naturalWidth) {
+        resize();
+        requestAnimationFrame(drawFrame);
+      }
+
+      // Official YouTube IFrame Player. Autoplay with sound is attempted first;
+      // most browsers require one tap, so the visible button is the fallback.
+      const videoId = 'eSO2wiea0FE';
+      const soundButton = document.getElementById('enableSound');
+      const audioState = document.getElementById('audioState');
+      let player = null;
+      let userRequestedSound = false;
+      function setAudioState(value) { audioState.textContent = value; }
+      function loadYouTubeApi() {
+        if (window.YT && window.YT.Player) { createPlayer(); return; }
+        window.onYouTubeIframeAPIReady = createPlayer;
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        document.head.appendChild(tag);
+        setTimeout(() => {
+          if (!player) {
+            soundButton.classList.add('show');
+            setAudioState('OPEN YOUTUBE');
+          }
+        }, 6000);
+      }
+      function createPlayer() {
+        if (player || !window.YT || !window.YT.Player) return;
+        player = new YT.Player('yt-player', {
+          width: '308', height: '200', videoId,
+          playerVars: { autoplay: 1, controls: 1, loop: 1, playlist: videoId, playsinline: 1, rel: 0, enablejsapi: 1 },
+          events: {
+            onReady: (event) => {
+              event.target.setVolume(55);
+              event.target.playVideo();
+              setAudioState('LOADING');
+              setTimeout(() => {
+                if (!userRequestedSound && player && player.getPlayerState && player.getPlayerState() !== YT.PlayerState.PLAYING) {
+                  soundButton.classList.add('show');
+                  setAudioState('TAP TO PLAY');
+                }
+              }, 1700);
+            },
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) {
+                soundButton.classList.remove('show');
+                setAudioState('AUDIO LIVE');
+              } else if (event.data === YT.PlayerState.ENDED) {
+                event.target.playVideo();
+              }
+            },
+            onError: () => {
+              setAudioState('PLAYER ERROR');
+              soundButton.classList.add('show');
+            },
+            onAutoplayBlocked: () => {
+              setAudioState('TAP TO PLAY');
+              soundButton.classList.add('show');
+            }
+          }
+        });
+      }
+      soundButton.addEventListener('click', () => {
+        userRequestedSound = true;
+        if (player) {
+          player.unMute();
+          player.setVolume(65);
+          player.playVideo();
+          setAudioState('STARTING');
+        } else if (window.YT && window.YT.Player) {
+          createPlayer();
+          setAudioState('LOADING');
+        } else {
+          window.open('https://www.youtube.com/watch?v=' + videoId, '_blank', 'noopener,noreferrer');
+          setAudioState('OPENED YOUTUBE');
+        }
+        soundButton.classList.remove('show');
+      });
+      loadYouTubeApi();
+    })();
+  </script>
+</body>
+</html>
