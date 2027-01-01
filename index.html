@@ -33,15 +33,6 @@
     .brand-sub { margin-top: 5px; font: 9px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .2em; color: var(--muted); }
     .top-meta { padding-top: 3px; text-align: right; font: 9px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(200,229,242,.58); letter-spacing: .16em; }
     .top-meta strong { color: rgba(206,245,255,.9); font-weight: 500; }
-    .sound-card { position: fixed; z-index: 6; top: max(76px, calc(env(safe-area-inset-top) + 62px)); right: clamp(18px, 4vw, 58px); width: 330px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(8,19,31,.84), rgba(3,8,16,.72)); box-shadow: 0 12px 42px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.035); backdrop-filter: blur(12px); }
-    .sound-head { display: flex; align-items: center; justify-content: space-between; margin: 0 1px 8px; font: 9px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; color: rgba(205,234,247,.72); }
-    .sound-live { display: inline-flex; gap: 6px; align-items: center; color: #a9f4d4; letter-spacing: .12em; }
-    .sound-live i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: #8ff0c4; box-shadow: 0 0 9px #7af0c1; }
-    #yt-player { width: 308px; height: 200px; overflow: hidden; border-radius: 7px; background: #02060b; }
-    #yt-player iframe { width: 100%; height: 100%; border: 0; }
-    .sound-note { margin: 7px 1px 0; font: 9px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .045em; color: rgba(192,220,235,.48); }
-    #enableSound { display: none; position: absolute; left: 18px; right: 18px; top: 48px; width: calc(100% - 36px); padding: 10px 12px; border: 1px solid rgba(155,232,255,.55); border-radius: 7px; color: #e8f9ff; background: rgba(3,13,23,.92); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; cursor: pointer; box-shadow: 0 0 24px rgba(82,188,224,.16); }
-    #enableSound.show { display: block; }
     .footer { position: fixed; z-index: 5; left: clamp(18px, 4vw, 58px); right: clamp(18px, 4vw, 58px); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; pointer-events: none; }
     .sequence { width: min(340px, 42vw); }
     .sequence-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .17em; color: rgba(206,236,248,.72); }
@@ -57,11 +48,6 @@
       .brand-name { font-size: 10px; }
       .brand-sub { font-size: 8px; }
       .top-meta { font-size: 8px; }
-      .sound-card { top: auto; right: 14px; bottom: max(86px, calc(env(safe-area-inset-bottom) + 78px)); width: 240px; padding: 7px; }
-      #yt-player { width: 218px; height: 200px; }
-      .sound-head { font-size: 8px; margin-bottom: 6px; }
-      .sound-note { display: none; }
-      #enableSound { left: 10px; right: 10px; width: calc(100% - 20px); top: 38px; padding: 8px 5px; font-size: 8px; }
       .sequence { width: min(240px, 58vw); }
       .sequence-title { font-size: 8px; }
       .coords { font-size: 7px; }
@@ -87,13 +73,7 @@
     </div>
     <div class="top-meta"><strong>DF // 001</strong><br>PARTICLE INTERFACE<br>INDONESIA · ONLINE</div>
   </header>
-
-  <aside class="sound-card" aria-label="Pemutar musik YouTube">
-    <div class="sound-head"><span>BACKGROUND AUDIO</span><span class="sound-live"><i></i><span id="audioState">STARTING</span></span></div>
-    <div id="yt-player"></div>
-    <button id="enableSound" type="button">▶ AKTIFKAN MUSIK</button>
-    <div class="sound-note">YOUTUBE PLAYER · SOUNDTRACK LOOP</div>
-  </aside>
+  <audio id="bgm" src="https://k.top4top.io/m_4017nzzeo1.mp3" autoplay loop preload="auto" playsinline></audio>
 
   <footer class="footer">
     <div class="sequence">
@@ -361,81 +341,18 @@
         requestAnimationFrame(drawFrame);
       }
 
-      // Official YouTube IFrame Player. Autoplay with sound is attempted first;
-      // most browsers require one tap, so the visible button is the fallback.
-      const videoId = 'eSO2wiea0FE';
-      const soundButton = document.getElementById('enableSound');
-      const audioState = document.getElementById('audioState');
-      let player = null;
-      let userRequestedSound = false;
-      function setAudioState(value) { audioState.textContent = value; }
-      function loadYouTubeApi() {
-        if (window.YT && window.YT.Player) { createPlayer(); return; }
-        window.onYouTubeIframeAPIReady = createPlayer;
-        const tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        tag.async = true;
-        document.head.appendChild(tag);
-        setTimeout(() => {
-          if (!player) {
-            soundButton.classList.add('show');
-            setAudioState('OPEN YOUTUBE');
-          }
-        }, 6000);
+      // Musik latar: coba putar otomatis. Jika browser memblokir suara,
+      // musik mulai pada sentuhan/klik/tombol pertama di mana saja.
+      const bgm = document.getElementById('bgm');
+      const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];
+      bgm.volume = .65;
+      function playMusic() {
+        bgm.play().then(() => {
+          events.forEach((name) => window.removeEventListener(name, playMusic));
+        }).catch(() => {});
       }
-      function createPlayer() {
-        if (player || !window.YT || !window.YT.Player) return;
-        player = new YT.Player('yt-player', {
-          width: '308', height: '200', videoId,
-          playerVars: { autoplay: 1, controls: 1, loop: 1, playlist: videoId, playsinline: 1, rel: 0, enablejsapi: 1 },
-          events: {
-            onReady: (event) => {
-              event.target.setVolume(55);
-              event.target.playVideo();
-              setAudioState('LOADING');
-              setTimeout(() => {
-                if (!userRequestedSound && player && player.getPlayerState && player.getPlayerState() !== YT.PlayerState.PLAYING) {
-                  soundButton.classList.add('show');
-                  setAudioState('TAP TO PLAY');
-                }
-              }, 1700);
-            },
-            onStateChange: (event) => {
-              if (event.data === YT.PlayerState.PLAYING) {
-                soundButton.classList.remove('show');
-                setAudioState('AUDIO LIVE');
-              } else if (event.data === YT.PlayerState.ENDED) {
-                event.target.playVideo();
-              }
-            },
-            onError: () => {
-              setAudioState('PLAYER ERROR');
-              soundButton.classList.add('show');
-            },
-            onAutoplayBlocked: () => {
-              setAudioState('TAP TO PLAY');
-              soundButton.classList.add('show');
-            }
-          }
-        });
-      }
-      soundButton.addEventListener('click', () => {
-        userRequestedSound = true;
-        if (player) {
-          player.unMute();
-          player.setVolume(65);
-          player.playVideo();
-          setAudioState('STARTING');
-        } else if (window.YT && window.YT.Player) {
-          createPlayer();
-          setAudioState('LOADING');
-        } else {
-          window.open('https://www.youtube.com/watch?v=' + videoId, '_blank', 'noopener,noreferrer');
-          setAudioState('OPENED YOUTUBE');
-        }
-        soundButton.classList.remove('show');
-      });
-      loadYouTubeApi();
+      events.forEach((name) => window.addEventListener(name, playMusic));
+      playMusic();
     })();
   </script>
 </body>

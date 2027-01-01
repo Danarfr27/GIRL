@@ -1,7 +1,7 @@
 DIGITFACE — REASSEMBLY SEQUENCE
 
 Isi folder:
-- index.html: halaman animasi dan player musik YouTube.
+- index.html: halaman animasi dan musik latar MP3.
 - assets/digitface-portrait.png: portrait sumber partikel.
 
 Menjalankan:
@@ -11,6 +11,6 @@ Menjalankan:
 4. Buka http://localhost:8000
 
 Catatan audio:
-Halaman mencoba memulai video YouTube otomatis. Browser modern dapat memblokir autoplay dengan suara; bila itu terjadi, klik tombol "AKTIFKAN MUSIK" pada panel BACKGROUND AUDIO atau tekan tombol Play pada player.
+Musik MP3 diputar otomatis dan berulang. Bila browser memblokir autoplay bersuara, musik mulai saat layar pertama kali disentuh/diklik. Perlu koneksi internet.
 
 Tidak membutuhkan instalasi library atau build step.
